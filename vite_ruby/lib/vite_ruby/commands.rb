@@ -45,6 +45,15 @@ class ViteRuby::Commands
     `yarn --version`.to_i < 2 rescue false
   end
 
+  # Internal: The command that installs JS dependencies without updating the lockfile.
+  def install_dependencies_command
+    case (pkg = config.package_manager)
+    when "npm" then "npm ci"
+    when "yarn" then legacy_yarn_version? ? "yarn install --frozen-lockfile" : "yarn install --immutable"
+    else "#{pkg} install --frozen-lockfile"
+    end
+  end
+
   # Internal: Verifies if ViteRuby is properly installed.
   def verify_install
     unless File.exist?(config.root.join("bin/vite"))

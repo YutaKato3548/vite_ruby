@@ -7,7 +7,7 @@ class CommandsTest < ViteRuby::Test
     assert ViteRuby.bootstrap
   end
 
-  delegate :build, :build_from_task, :clobber, to: "ViteRuby.commands"
+  delegate :build, :build_from_task, :clobber, :install_dependencies_command, to: "ViteRuby.commands"
 
   def test_build_returns_success_status_when_stale
     stub_builder(stale: true, build_successful: true) {
@@ -44,6 +44,32 @@ class CommandsTest < ViteRuby::Test
       clobber
 
       refute_path_exists config.build_output_dir
+    }
+  end
+
+  def test_install_dependencies_command
+    refresh_config(package_manager: "npm")
+
+    assert_equal "npm ci", install_dependencies_command
+
+    refresh_config(package_manager: "pnpm")
+
+    assert_equal "pnpm install --frozen-lockfile", install_dependencies_command
+
+    refresh_config(package_manager: "bun")
+
+    assert_equal "bun install --frozen-lockfile", install_dependencies_command
+  end
+
+  def test_install_dependencies_command_with_yarn
+    refresh_config(package_manager: "yarn")
+
+    ViteRuby.commands.stub(:legacy_yarn_version?, true) {
+      assert_equal "yarn install --frozen-lockfile", install_dependencies_command
+    }
+
+    ViteRuby.commands.stub(:legacy_yarn_version?, false) {
+      assert_equal "yarn install --immutable", install_dependencies_command
     }
   end
 
